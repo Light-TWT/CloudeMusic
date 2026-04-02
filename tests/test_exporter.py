@@ -53,4 +53,5 @@ def test_excel_exporter_creates_two_sheets_with_fixed_columns(tmp_path: Path):
     assert workbook.sheetnames == ["热门评论", "最新评论"]
     assert workbook["热门评论"]["A1"].value == "歌曲ID"
     assert workbook["热门评论"]["A2"].value == "186016"
-    assert workbook["最新评论"]["L2"].value == "最新评论"
+    assert workbook["热门评论"]["I1"].value == "评论时间文本"
+    assert workbook["最新评论"]["K2"].value == "最新评论"

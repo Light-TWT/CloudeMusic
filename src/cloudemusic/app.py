@@ -175,15 +175,21 @@ class CrawlerApplication:
                 store.append_hot(hot_comments)
 
             start_page = get_next_latest_page(state)
+            latest_cursor = -1
             if start_page > 1:
-                await self._jump_to_latest_page(frame, target_page=start_page)
+                latest_cursor = await self.scraper.prepare_latest_cursor(
+                    frame=frame,
+                    song_id=state.song_id,
+                    target_page=start_page,
+                )
 
             for current_page in range(start_page, state.requested_latest_pages + 1):
                 await self._wait_for_manual_resolution(frame=frame, state=state, paths=paths, manager=manager)
-                latest_comments = await self.scraper.collect_latest_comments(
+                latest_comments, latest_cursor = await self.scraper.collect_latest_comments(
                     frame=frame,
                     song_meta=song_meta,
                     page_number=current_page,
+                    cursor=latest_cursor,
                 )
                 if not latest_comments:
                     break
@@ -203,9 +209,6 @@ class CrawlerApplication:
                 if current_page >= state.requested_latest_pages:
                     break
 
-                has_next = await self.scraper.click_next_page(frame)
-                if not has_next:
-                    break
                 await self.scraper.wait_random_delay(page)
 
             state = replace(state, phase="completed", needs_manual_intervention=False, last_error="")

@@ -59,6 +59,69 @@ def test_comment_store_deduplicates_latest_comments(tmp_path: Path):
     assert len(store.read_latest()) == 1
 
 
+def test_comment_store_skips_latest_comments_that_already_exist_in_hot_comments(tmp_path: Path):
+    manager = TaskWorkspaceManager(tmp_path)
+    paths = manager.create_task_paths(song_id="186016")
+    store = CommentStore(paths)
+
+    duplicated_record = {
+        "歌曲ID": "186016",
+        "歌曲链接": "https://music.163.com/song?id=186016",
+        "歌曲名": "恋人",
+        "歌手": "李荣浩",
+        "评论类型": "热门",
+        "页码": 1,
+        "页内序号": 1,
+        "用户昵称": "测试用户",
+        "用户主页链接": "",
+        "评论时间文本": "2026-04-01",
+        "点赞数": 8,
+        "评论内容": "很好听",
+        "采集时间": "2026-04-01 12:00:00",
+    }
+
+    store.append_hot([duplicated_record])
+    written_count = store.append_latest([{**duplicated_record, "评论类型": "最新"}])
+
+    assert written_count == 0
+    assert store.read_latest() == []
+
+
+def test_comment_store_read_latest_filters_hot_comments_from_existing_file(tmp_path: Path):
+    manager = TaskWorkspaceManager(tmp_path)
+    paths = manager.create_task_paths(song_id="186016")
+    store = CommentStore(paths)
+
+    duplicated_record = {
+        "歌曲ID": "186016",
+        "歌曲链接": "https://music.163.com/song?id=186016",
+        "歌曲名": "恋人",
+        "歌手": "李荣浩",
+        "评论类型": "热门",
+        "页码": 1,
+        "页内序号": 1,
+        "用户昵称": "测试用户",
+        "用户主页链接": "",
+        "评论时间文本": "2026-04-01",
+        "点赞数": 8,
+        "评论内容": "很好听",
+        "采集时间": "2026-04-01 12:00:00",
+    }
+
+    store.append_hot([duplicated_record])
+    paths.latest_comments_file.write_text(
+        (
+            '{"歌曲ID":"186016","歌曲链接":"https://music.163.com/song?id=186016","歌曲名":"恋人",'
+            '"歌手":"李荣浩","评论类型":"最新","页码":1,"页内序号":1,"用户昵称":"测试用户",'
+            '"用户主页链接":"","评论时间文本":"2026-04-01","点赞数":8,"评论内容":"很好听",'
+            '"采集时间":"2026-04-01 12:00:00"}\n'
+        ),
+        encoding="utf-8",
+    )
+
+    assert store.read_latest() == []
+
+
 def test_task_workspace_manager_saves_and_loads_state(tmp_path: Path):
     manager = TaskWorkspaceManager(tmp_path)
     paths = manager.create_task_paths(song_id="186016")

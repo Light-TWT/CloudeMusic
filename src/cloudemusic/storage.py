@@ -56,13 +56,25 @@ class CommentStore:
         return self._append_records(self.paths.hot_comments_file, records, deduplicate=False)
 
     def append_latest(self, records: list[dict[str, Any]]) -> int:
-        return self._append_records(self.paths.latest_comments_file, records, deduplicate=True)
+        hot_comment_keys = {
+            build_comment_dedupe_key(record) for record in self._read_jsonl(self.paths.hot_comments_file)
+        }
+        filtered_records = [
+            record for record in records if build_comment_dedupe_key(record) not in hot_comment_keys
+        ]
+        return self._append_records(self.paths.latest_comments_file, filtered_records, deduplicate=True)
 
     def read_hot(self) -> list[dict[str, Any]]:
         return self._read_jsonl(self.paths.hot_comments_file)
 
     def read_latest(self) -> list[dict[str, Any]]:
-        return self._read_jsonl(self.paths.latest_comments_file)
+        latest_records = self._read_jsonl(self.paths.latest_comments_file)
+        hot_comment_keys = {
+            build_comment_dedupe_key(record) for record in self._read_jsonl(self.paths.hot_comments_file)
+        }
+        return [
+            record for record in latest_records if build_comment_dedupe_key(record) not in hot_comment_keys
+        ]
 
     def _append_records(
         self,
