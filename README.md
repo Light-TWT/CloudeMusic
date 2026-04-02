@@ -29,12 +29,14 @@ cd CloudeMusic
 
 ### 2. 安装依赖
 
+**推荐方式（可编辑模式）：**
 ```bash
 pip install -e .
 ```
 
-或者直接安装依赖：
+这会安装包并创建命令行工具 `cloudemusic-crawler`。
 
+**或者仅安装依赖（不可作为包使用）：**
 ```bash
 pip install openpyxl>=3.1.5 playwright>=1.52.0
 ```
@@ -53,19 +55,29 @@ pip install -e ".[dev]"
 
 ## 使用方法
 
-### 方式一：直接运行
+### 方式一：直接运行（推荐）
 
+在项目根目录下执行：
+
+**Windows:**
 ```bash
 python main.py
 ```
 
+**macOS/Linux:**
+```bash
+python3 main.py
+```
+
 ### 方式二：使用命令行工具
 
-安装后可使用命令行工具：
+安装后可在任何目录使用命令行工具：
 
 ```bash
 cloudemusic-crawler
 ```
+
+如果提示找不到命令，说明没有正确安装包。请确保已执行 `pip install -e .` 进行安装。
 
 ### 交互式菜单
 
@@ -80,6 +92,22 @@ cloudemusic-crawler
 5. 清理中间文件
 0. 退出
 ```
+
+### 快速开始示例
+
+假设你要采集歌曲《模特》（ID: 27731176）的评论：
+
+1. **首次使用 - 初始化登录态**
+   ```bash
+   python main.py
+   ```
+   选择菜单 `1` → 登录网易云账号 → 回车确认
+
+2. **新建采集任务**
+   选择菜单 `2` → 输入链接 `https://music.163.com/#/song?id=27731176` → 输入页数 `5`
+
+3. **查看结果**
+   程序会自动在 `output/277311/` 目录下生成 Excel 文件
 
 #### 菜单功能说明
 
@@ -144,7 +172,6 @@ output/
 | 页码 | 评论所在页码 |
 | 页内序号 | 评论在当前页的序号 |
 | 用户昵称 | 评论者的用户名 |
-| 用户主页链接 | 评论者的个人主页 URL |
 | 评论时间文本 | 评论发布的时间描述 |
 | 点赞数 | 评论获得的点赞数量 |
 | 评论内容 | 评论的具体文本内容 |
@@ -152,7 +179,7 @@ output/
 
 ## 配置说明
 
-工具的配置文件位于 `runtime/config.json`，包含以下配置项：
+工具会在首次运行时自动创建配置文件 `runtime/config.json`，包含以下配置项：
 
 ```json
 {
@@ -162,9 +189,19 @@ output/
 }
 ```
 
-- **browser_path**: Chrome 浏览器路径（通常自动检测）
-- **user_data_dir**: 浏览器配置文件目录（用于保存登录态）
+- **browser_path**: Chrome 浏览器路径（通常自动检测，如失败可手动指定）
+- **user_data_dir**: 浏览器配置文件目录（用于保存登录态，默认在 `runtime/browser_profile`）
 - **output_dir**: 评论数据输出目录（默认为 `output`）
+
+### 配置文件位置
+
+配置文件会在首次运行或执行"初始化/更新浏览器登录态"时自动创建。如需手动修改，可编辑：
+
+```
+runtime/config.json
+```
+
+如果该文件不存在，程序会自动创建并使用默认配置。
 
 ## 高级用法
 
@@ -178,10 +215,25 @@ output/
 
 ### 自定义浏览器路径
 
-如果自动检测失败，可以在菜单 1 中手动输入浏览器路径：
-- Windows: `C:\Program Files\Google\Chrome\Application\chrome.exe`
-- macOS: `/Applications/Google Chrome.app/Contents/MacOS/Google Chrome`
-- Linux: `/usr/bin/google-chrome`
+如果自动检测失败，可以在菜单 1 中手动输入浏览器路径。以下是常见系统的默认路径：
+
+**Windows 系统：**
+```
+C:\Program Files\Google\Chrome\Application\chrome.exe
+C:\Program Files (x86)\Google\Chrome\Application\chrome.exe
+```
+
+**macOS 系统：**
+```
+/Applications/Google Chrome.app/Contents/MacOS/Google Chrome
+```
+
+**Linux 系统：**
+```
+/usr/bin/google-chrome
+```
+
+你也可以在文件资源管理器中找到 Chrome 浏览器的快捷方式，右键查看属性获取完整路径。
 
 ## 测试
 
@@ -195,49 +247,73 @@ pytest
 
 ```
 CloudeMusic/
-├── src/cloudemusic/      # 源代码
+├── src/cloudemusic/      # 源代码目录
+│   ├── __init__.py      # 包初始化
 │   ├── app.py           # 应用级运行编排
-│   ├── browser.py       # 浏览器管理
-│   ├── cli.py           # 命令行交互
-│   ├── config.py        # 配置管理
-│   ├── constants.py     # 常量定义
-│   ├── exporter.py      # Excel 导出
-│   ├── models.py        # 数据模型
-│   ├── parser.py        # URL 解析
-│   ├── scraper.py       # 网页爬取
-│   └── storage.py       # 数据存储
-├── tests/               # 单元测试
-├── runtime/             # 运行时配置和数据
-├── output/              # 输出文件
-├── main.py             # 程序入口
-└── pyproject.toml      # 项目配置
+│   ├── browser.py       # 浏览器管理（登录态、窗口控制）
+│   ├── cli.py           # 命令行交互界面
+│   ├── config.py        # 配置文件管理
+│   ├── constants.py     # 常量定义（选择器、列名等）
+│   ├── exporter.py      # Excel 文件导出
+│   ├── models.py        # 数据模型定义
+│   ├── parser.py        # URL 解析工具
+│   ├── scraper.py       # 网页爬虫逻辑
+│   └── storage.py       # 本地数据存储
+├── tests/               # 单元测试代码
+├── runtime/             # 运行时生成的配置和数据（自动创建）
+│   ├── config.json      # 应用配置文件
+│   └── browser_profile/ # 浏览器用户数据（保存登录态）
+├── output/              # 评论数据输出目录
+├── main.py              # 程序入口（直接运行）
+└── pyproject.toml       # 项目依赖和构建配置
 ```
+
+**说明：**
+- `runtime/` 目录会在首次运行时自动创建，无需手动建立
+- `output/` 目录用于存放导出的 Excel 文件，按歌曲 ID 分子目录
+- 浏览器登录态保存在 `runtime/browser_profile/` 目录下
 
 ## 注意事项
 
 1. **合法使用**：请确保你的使用符合网易云音乐的服务条款和相关法律法规
-2. **采集频率**：工具内置随机延迟以避免过于频繁的请求
+2. **采集频率**：工具内置随机延迟（默认 3-6 秒）以避免过于频繁的请求
 3. **账号安全**：妥善保管浏览器登录态，不要分享给他人
 4. **数据用途**：采集的数据仅限个人学习和研究使用
 5. **网络环境**：建议在稳定的网络环境下使用，避免采集中断
+6. **首次使用**：首次运行会自动创建配置文件和必要的目录，无需手动准备
 
 ## 常见问题
 
 **Q: 为什么没有自动找到 Chrome 浏览器？**
 
-A: 某些系统可能需要手动指定浏览器路径。请在菜单 1 中输入浏览器的完整路径。
+A: 某些系统可能需要手动指定浏览器路径。请在菜单 1 中输入浏览器的完整路径。你可以：
+- 在桌面或开始菜单找到 Chrome 图标
+- 右键点击 → 属性 → 查看"目标"字段获取完整路径
+- 或者直接在文件资源管理器中导航到安装目录
 
 **Q: 采集中断了怎么办？**
 
-A: 使用菜单 3"从断点继续采集"功能，程序会从上次完成的位置继续。
+A: 使用菜单 3"从断点继续采集"功能，程序会从上次完成的位置继续。如果状态文件被删除，则需要重新开始采集。
 
 **Q: 如何修改输出目录？**
 
-A: 编辑 `runtime/config.json` 文件中的 `output_dir` 字段。
+A: 编辑 `runtime/config.json` 文件中的 `output_dir` 字段。如果该文件不存在，运行一次程序会自动创建。
 
 **Q: 可以只采集热门评论吗？**
 
-A: 当前版本会同时采集热门评论和最新评论。如需修改，可以在新建任务时将最新评论页数设置为 0。
+A: 当前版本会同时采集热门评论和最新评论。如需只采集热门评论，可以在新建任务时将最新评论页数设置为 0。
+
+**Q: 登录态保存在哪里？如何清除？**
+
+A: 登录态保存在 `runtime/browser_profile/` 目录下。如需清除登录态，直接删除整个 `runtime` 目录即可，下次运行时会重新创建。
+
+**Q: Excel 文件在哪里？**
+
+A: 导出的 Excel 文件位于 `output/{歌曲 ID}/` 目录下，文件名格式为 `comments_{歌曲 ID}_{时间戳}.xlsx`。
+
+**Q: 支持其他浏览器吗？**
+
+A: 理论上支持任何 Chromium 内核的浏览器（如 Edge、Brave 等），但需要在配置文件中手动指定浏览器路径和用户数据目录。
 
 ## 技术栈
 
