@@ -23,7 +23,7 @@
 ### 1. 克隆项目
 
 ```bash
-git clone https://gitee.com/tian-wentao-light/CloudeMusic.git
+https://github.com/Light-T2/CloudeMusic.git
 cd CloudeMusic
 ```
 
